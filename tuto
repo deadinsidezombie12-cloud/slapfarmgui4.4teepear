@@ -352,17 +352,6 @@ pcall(function()
 loadstring(game:HttpGet('https://raw.githubusercontent.com/Pro666Pro/BypassAntiCheat/main/main.lua'))()
 end)
 
--- Teepear upgrade popup (right after "Bypassed Ban Remotes!" at launch)
-pcall(function()
-Rayfield:Notify({
-	Title = "Upgraded by Teepear",
-	Content = "Player exclusions + glove ignores fully fixed!\nBot will now instantly switch target if it approaches an excluded user.\nAnti-Stupid, Human Delay & Human Jump added.",
-	Duration = 8,
-	Image = "https://tr.rbxcdn.com/30DAY-AvatarHeadshot-E017EB7BAE7D9A8A06FBA7FD4D2CEC05-Png/150/150/AvatarHeadshot/Webp/noFilter",
-	Actions = {},
-})
-end)
-
 
 --Booting up rayfield.
 HintGui.Text = "Slap Farm Gui Loading... ( Booting Up Library )"
@@ -1202,10 +1191,6 @@ local BotJump = AutoFarm:CreateToggle({
    CurrentValue = false,
    Callback = function(Value)
 _G.BotJump = Value
-if _G.HumanJump and Value then
-   notify("Conflict!", "Human Jump requires Can Jump? to be OFF. Turning Human Jump OFF.", 6, false)
-   _G.HumanJump = false
-end
    end,
 })
 
@@ -1292,38 +1277,6 @@ _G.IgnoreDiamond = Value
    end,
 })
 
-local BotAntiStupid = AutoFarm:CreateToggle({
-   Name = "Anti-Stupid (avoid falling off edge)",
-   CurrentValue = false,
-   Callback = function(Value)
-_G.BotAntiStupid = Value
-   end,
-})
-
-_G.HumanDelay = 0.5
-local BotHumanDelay = AutoFarm:CreateInput({
-   Name = "Human Delay (seconds)",
-   PlaceholderText = "0.5",
-   NumbersOnly = true,
-   OnEnter = true,
-   RemoveTextAfterFocusLost = false,
-   Callback = function(Text)
-_G.HumanDelay = tonumber(Text) or 0.5
-   end,
-})
-
-local BotHumanJump = AutoFarm:CreateToggle({
-   Name = "Human Jump (random jumps while slapping)",
-   CurrentValue = false,
-   Callback = function(Value)
-_G.HumanJump = Value
-if _G.BotJump and Value then
-   notify("Conflict!", "Human Jump requires Can Jump? to be OFF. Turning Can Jump? OFF.", 6, false)
-   _G.BotJump = false
-end
-   end,
-})
-
 --[[
 Ha! You thought.
 
@@ -1367,6 +1320,7 @@ if _G.BotFarm == true then
 
 local function IsPlayerIgnored(plr)
    if not plr then return true end
+   -- username exclusion
    if _G.ExcludedPlayers then
       for _, excludedName in ipairs(_G.ExcludedPlayers) do
          if plr.Name == excludedName then
@@ -1374,6 +1328,7 @@ local function IsPlayerIgnored(plr)
          end
       end
    end
+   -- glove ignore
    if plr:FindFirstChild("leaderstats") and plr.leaderstats:FindFirstChild("Glove") then
       local gloveName = plr.leaderstats.Glove.Value
       if _G.IgnoreSpectator and gloveName == "Spectator" then return true end
@@ -1384,39 +1339,18 @@ local function IsPlayerIgnored(plr)
    return false
 end
 
-local function IsAboutToFall()
-   local char = Players.LocalPlayer.Character
-   if not char or not char:FindFirstChild("HumanoidRootPart") then return false end
-   local root = char.HumanoidRootPart
-   local ray = Ray.new(root.Position, Vector3.new(0, -30, 0))
-   local hit, pos = workspace:FindPartOnRayWithIgnoreList(ray, {char})
-   if not hit then return true end -- falling into void
-   if root.Position.Y < 10 then return true end -- low on map
-   return false
-end
-
 if _G.BotIntelligence == "Low" then
 
-repeat task.wait(_G.HumanDelay or 0.5)
+repeat task.wait()
 if Players.LocalPlayer.Character and Players.LocalPlayer.Character:FindFirstChildWhichIsA("Humanoid") and Players.LocalPlayer.Character:FindFirstChild("HumanoidRootPart") then
 if Players.LocalPlayer.Character:FindFirstChild("entered") then
-
--- Anti-Stupid
-if _G.BotAntiStupid and IsAboutToFall() then
-   local safeTarget = GetRandomPlayer()
-   if safeTarget and safeTarget.Character and safeTarget.Character:FindFirstChild("HumanoidRootPart") then
-      Players.LocalPlayer.Character.Humanoid.WalkToPoint = safeTarget.Character.HumanoidRootPart.Position + Vector3.new(0,0,10)
-      task.wait(0.8)
-   end
-end
-
-repeat task.wait(_G.HumanDelay or 0.5)
+repeat task.wait()
 if _G.BotAvoid == true then
 rndm = randomthattcloseandsafe()
 elseif _G.BotAvoid == false then
 rndm = randomthattclose()
 end
-
+-- Player exclusion & glove ignore (bug fixed)
 local attempts = 0
 while rndm and IsPlayerIgnored(rndm) and _G.BotFarm == true and attempts < 50 do
    attempts = attempts + 1
@@ -1430,7 +1364,6 @@ end
 if attempts >= 50 or not rndm then
    rndm = GetRandomPlayer() or random()
 end
-
 Players.LocalPlayer.Character.Humanoid.WalkToPoint = rndm.Character.HumanoidRootPart.Position
 until (rndm.Character.HumanoidRootPart.Position - Players.LocalPlayer.Character.HumanoidRootPart.Position).Magnitude <= tonumber(_G.BotReg) or Players.LocalPlayer.Character.Humanoid.Health == 0 or _G.BotFarm == false
 
@@ -1442,8 +1375,6 @@ if _G.BotSlapDuringRagdoll == false then
 if Players.LocalPlayer.Character and Players.LocalPlayer.Character:FindFirstChild("Ragdolled") and Players.LocalPlayer.Character:FindFirstChild("Ragdolled").Value == false and Players.LocalPlayer.Character:FindFirstChildWhichIsA("Humanoid") and _G.BotFarm == true then
 if _G.BotJump == true then
 JumpWithCooldown()
-elseif _G.HumanJump then
-   if math.random(1,4) == 1 then JumpWithCooldown() end
 end
 SlapWithCooldown({[1]=rndm.Character.HumanoidRootPart})
 end
@@ -1451,8 +1382,6 @@ elseif _G.BotSlapDuringRagdoll == true then
 if Players.LocalPlayer.Character and Players.LocalPlayer.Character:FindFirstChildWhichIsA("Humanoid") and _G.BotFarm == true then
 if _G.BotJump == true then
 JumpWithCooldown()
-elseif _G.HumanJump then
-   if math.random(1,4) == 1 then JumpWithCooldown() end
 end
 SlapWithCooldown({[1]=rndm.Character.HumanoidRootPart})
 end
@@ -1480,26 +1409,16 @@ elseif _G.BotIntelligence == "High" then
 
 
 
-repeat task.wait(_G.HumanDelay or 0.5)
+repeat task.wait()
 if Players.LocalPlayer.Character and Players.LocalPlayer.Character:FindFirstChildWhichIsA("Humanoid") and Players.LocalPlayer.Character:FindFirstChild("HumanoidRootPart") then
 if Players.LocalPlayer.Character:FindFirstChild("entered") then
-
--- Anti-Stupid
-if _G.BotAntiStupid and IsAboutToFall() then
-   local safeTarget = GetRandomPlayer()
-   if safeTarget and safeTarget.Character and safeTarget.Character:FindFirstChild("HumanoidRootPart") then
-      NEX:GetHumanoid(NEX:GetCharacter(Players.LocalPlayer)):MoveTo(safeTarget.Character.HumanoidRootPart.Position + Vector3.new(0,0,10))
-      task.wait(0.8)
-   end
-end
-
-repeat task.wait(_G.HumanDelay or 0.5)
+repeat task.wait()
 if _G.BotAvoid == true then
 rndm = randomthattcloseandsafe()
 elseif _G.BotAvoid == false then
 rndm = randomthattclose()
 end
-
+-- Player exclusion & glove ignore (bug fixed)
 local attempts = 0
 while rndm and IsPlayerIgnored(rndm) and _G.BotFarm == true and attempts < 50 do
    attempts = attempts + 1
@@ -1543,8 +1462,6 @@ if _G.BotSlapDuringRagdoll == false then
 if NEX:HasCharacter(game:GetService("Players").LocalPlayer) and NEX:GetCharacter(game:GetService("Players").LocalPlayer):FindFirstChild("Ragdolled") and NEX:GetCharacter(game:GetService("Players").LocalPlayer):FindFirstChild("Ragdolled").Value == false and NEX:HasHumanoid(NEX:GetCharacter(game:GetService("Players").LocalPlayer)) and _G.BotFarm == true then
 if _G.BotJump == true then
 JumpWithCooldown()
-elseif _G.HumanJump then
-   if math.random(1,4) == 1 then JumpWithCooldown() end
 end
 SlapWithCooldown({[1]=NEX:GetRoot(NEX:GetCharacter(rndm))})
 end
@@ -1552,8 +1469,6 @@ elseif _G.BotSlapDuringRagdoll == true then
 if NEX:HasCharacter(game:GetService("Players").LocalPlayer) and NEX:HasHumanoid(NEX:GetCharacter(game:GetService("Players").LocalPlayer)) and _G.BotFarm == true then
 if _G.BotJump == true then
 JumpWithCooldown()
-elseif _G.HumanJump then
-   if math.random(1,4) == 1 then JumpWithCooldown() end
 end
 SlapWithCooldown({[1]=NEX:GetRoot(NEX:GetCharacter(rndm))})
 end
@@ -2845,9 +2760,17 @@ elseif not success then
 warn("Not loaded: config. Error: "..error)
 end
 
--- Deleting loading message
+-- Deleting loading message + Teepear upgrade popup (right after Nex's popups)
 pcall(function()
 HintGui.Text = "Slap Farm Gui Loaded!"
 task.wait(5)
 HintGui:Destroy()
+
+Rayfield:Notify({
+	Title = "Upgraded by Teepear",
+	Content = "Player exclusions + glove ignores fully fixed & added!\nBot will now always target someone else if it hits an excluded user.",
+	Duration = 10,
+	Image = "https://tr.rbxcdn.com/30DAY-AvatarHeadshot-E017EB7BAE7D9A8A06FBA7FD4D2CEC05-Png/150/150/AvatarHeadshot/Webp/noFilter",
+	Actions = {},
+})
 end)
